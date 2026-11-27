@@ -129,7 +129,7 @@ export default function ContactPanel() {
         </div>
         <p className="mt-2 md:mt-0">Designed and built by yours truly</p>
         <p className="mt-1">
-          React · TypeScript · Vite · Tailwind CSS · Crafted in VS Code with Claude
+          React · TypeScript · Vite · Tailwind CSS · Crafted in VS Code with Claude Code
         </p>
         <p className="mt-1">
           © {new Date().getFullYear()} Allen Escartin. All rights reserved.
