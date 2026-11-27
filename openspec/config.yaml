@@ -1,0 +1,21 @@
+schema: spec-driven
+
+# Project context: constraints an agent cannot infer from the code.
+context: |
+  Personal portfolio hub, deployed as a Render Static Site (allenesc.onrender.com).
+  No server, no API keys, no runtime backend calls: everything must run in the browser.
+  The site is itself proof of AI-native, spec-driven practice: every change goes through an OpenSpec proposal.
+  Mobile-first: phone layout is designed and verified before desktop. The owner tests on an iPhone XR
+  (Safari viewport ~414x719); also check iPhone SE (667px tall) and iPhone 16.
+  Light theme only (no Tailwind dark: classes); the Contact panel is the only dark panel.
+  Projects shown are only ones the owner personally built, and are the same for every ?role=.
+  The specs in openspec/specs/ were first written on 2026-11-27 to document the site as it already existed.
+
+rules:
+  proposal:
+    - State what is out of scope
+    - Note any effect on phone layouts that must fit within 100dvh
+  specs:
+    - Include at least one phone-width scenario for any UI requirement
+  tasks:
+    - End with a verification task covering npm run build, npm run lint, and a check on iPhone XR / SE heights
