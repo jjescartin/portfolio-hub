@@ -1,0 +1,49 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Personal portfolio hub for Joallen Escartin, live at https://allenesc.onrender.com (Render **Static Site**, auto-deploys on push to `main`). It has two jobs: a hiring hub for recruiters/interviewers, and proof of AI-native practice. The site itself is built spec-driven with Claude Code. New projects get added to it over time.
+
+Static hosting means everything runs in the browser: no server, no API keys, no backend calls.
+
+## Workflow
+
+- **Spec-driven with OpenSpec.** Every change starts as an OpenSpec change proposal in `openspec/` and gets reviewed before any code is written. Implement against the proposal's acceptance criteria, then archive it into the specs.
+- **Mobile-first.** Design and check every UI change on a phone layout before desktop. The owner tests on an iPhone XR, so use its Safari viewport (~414×719). Also check iPhone SE (667px tall) and iPhone 16 heights.
+- **Light theme only.** Don't use Tailwind `dark:` classes. Only the Contact panel is dark, and the nav switches color through `tone` in `src/data/navigation.ts`.
+
+## Commands
+
+```bash
+npm run dev       # Vite dev server
+npm run build     # tsc -b (type check) + vite build -> dist/
+npm run lint      # ESLint
+npm run preview   # serve the built dist/
+```
+
+There is no test runner. Use `npm run build` and `npm run lint` to verify changes.
+
+## Architecture
+
+React 19 + TypeScript + Vite + Tailwind CSS v4 (via `@tailwindcss/vite`, configured in CSS with no tailwind config file). Headless UI is a dependency.
+
+**Full-screen panel "slideshow", not a scrolling page.** `html`/`body` have `overflow: hidden` (`src/index.css`). `App.tsx` renders four `Panel`s, each `position: fixed` and stacked by z-index. `useSnapScroll` (`src/hooks/useSnapScroll.ts`) takes over wheel, touch, and keyboard input and moves one panel at a time. Things to know:
+- The 900ms transition duration in `useSnapScroll.ts` has to match the `duration-[900ms]` class in `Panel.tsx`.
+- An inner area that should scroll natively must have the `data-scrollable` attribute. Without it, wheel and swipe events change the panel instead.
+- Inactive panels are `inert`.
+- The URL hash (`#work`, `#projects`, …) tracks the current panel. Hash updates keep the `?role=` query string.
+- Each panel's content has to fit within `100dvh` on short phones. Handle that with height-based padding and hiding, not page scroll.
+
+**Two parallel section lists.** `src/data/panels.ts` holds the hash ids, and `src/data/navigation.ts` holds the nav labels and light/dark `tone`. They line up by index, so a section change has to update both, plus the `Panel` list in `App.tsx`.
+
+**Role-aware content (`?role=`).** `src/hooks/useRoles.ts` normalizes the query param: it lowercases, strips spaces, `-` and `_`, and drops a trailing developer/engineer/programmer/dev. It then resolves aliases and falls back to `fullstack`. `src/data/roles.ts` maps each role key to:
+- a display title (shown in Hero)
+- a `RoleProfile`, which sets which company appears first, the order of skill category tabs, and which pills are highlighted in Work Experience
+
+Projects are not role-aware. They look the same for every role.
+
+**Content lives in data files.** Experience is in `src/data/experience.ts`, where array order is display order: companies newest first, skills most important first. Companies list skills by `Category` and include "How I work" practices (`aiNative` gets the teal accent). Projects are currently hardcoded in `src/components/Projects.tsx`. Each project uses one composite device-mockup image (phones plus monitor) from `public/`.
+
+**Design pattern:** a vertical stack on mobile and a Z-pattern layout on desktop (`md:` breakpoint and up).
