@@ -57,14 +57,18 @@ const PATHS: Record<PracticeIcon, string> = {
 }
 
 // Pill styles, shared by the visible list and the hidden measuring copy
-const PILL = 'rounded-full border px-3 py-1.5 text-sm md:px-4 md:py-2 md:text-[15px]'
+const PILL = 'rounded-full border px-3 py-1.5 text-sm md:px-4 md:py-2 md:text-[15px] shorter-desktop:px-3 shorter-desktop:py-1 shorter-desktop:text-sm'
 const PILL_HI = 'border-gray-950 bg-gray-950 font-medium text-white'
 const PILL_LO = 'border-current/25'
+// "+N more" / "Show less" button, shared with its invisible measuring copy
+const MORE_BTN = 'rounded-full border border-dashed border-teal-700/60 px-3 py-1.5 text-sm font-medium text-teal-700 shorter-desktop:py-1'
 
 // Matches Tailwind's `md` breakpoint (the nav bar and the other panels switch here too)
 const DESKTOP_QUERY = '(min-width: 768px)'
 // Short phones (e.g. iPhone SE). Must match the max-md:[@media(max-height:680px)] classes below.
 const SHORT_PHONE_QUERY = '(max-width: 767px) and (max-height: 680px)'
+// Short desktops. Must match the `shorter-desktop` variant in index.css.
+const SHORTER_DESKTOP_QUERY = '(min-width: 768px) and (max-height: 700px)'
 
 function useMedia(query: string) {
   return useSyncExternalStore(
@@ -102,6 +106,9 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
   const [expanded, setExpanded] = useState(false)
   const isDesktop = useMedia(DESKTOP_QUERY)
   const isShortPhone = useMedia(SHORT_PHONE_QUERY)
+  const isShorterDesktop = useMedia(SHORTER_DESKTOP_QUERY)
+  // Phones and short desktops show only the pills that fit, then "+N more"
+  const measuring = !isDesktop || isShorterDesktop
 
   const company = COMPANIES.find((c) => c.id === companyId) ?? COMPANIES[0]
   const hi = new Set(profile.highlight.map((s) => s.toLowerCase()))
@@ -116,40 +123,68 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
   )
   const active = picked && tabs.includes(picked) ? picked : tabs[0]
   const skills = [...(company.skills[active] ?? [])].sort((a, b) => Number(isHi(b)) - Number(isHi(a)))
-  // Phones: the pill box fills the space above "How I work", and shows as many pills as fit.
+  // Phones and short desktops: the pill area fills the free space and shows as many pills as fit.
   // A hidden copy of the full list is measured, so taller screens simply show more pills.
   const panelRef = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLUListElement>(null)
+  const moreRef = useRef<HTMLSpanElement>(null) // invisible "+N more", measured for its size
   const [fit, setFit] = useState(Infinity)
 
   useLayoutEffect(() => {
     const panel = panelRef.current
     const list = measureRef.current
-    if (isDesktop || !panel || !list) return
+    if (!measuring || !panel || !list) return
     const compute = () => {
       const s = getComputedStyle(panel)
       const room = panel.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)
       const items = Array.from(list.children) as HTMLElement[]
       let n = items.filter((el) => el.offsetTop + el.offsetHeight <= room).length
-      if (n < items.length) n = Math.max(1, n - 1) // leave a slot for "+N more"
-      setFit(n)
+      if (n < items.length) {
+        // Drop pills until the real "+N more" button fits: on the last row if there's width
+        // left, otherwise on a new row that still fits the height
+        const ls = getComputedStyle(list)
+        const colGap = parseFloat(ls.columnGap) || 0
+        const rowGap = parseFloat(ls.rowGap) || 0
+        const bw = moreRef.current?.offsetWidth ?? 0
+        const bh = moreRef.current?.offsetHeight ?? 0
+        const buttonFits = (k: number) => {
+          const last = items[k - 1]
+          const sameRow = last.offsetLeft + last.offsetWidth + colGap + bw <= list.clientWidth
+          if (sameRow) return last.offsetTop + bh <= room
+          return last.offsetTop + last.offsetHeight + rowGap + bh <= room
+        }
+        while (n > 1 && !buttonFits(n)) n--
+      }
+      setFit(Math.max(1, n))
     }
     compute()
     const ro = new ResizeObserver(compute)
     ro.observe(panel)
     return () => ro.disconnect()
-  }, [isDesktop, active, company.id])
+  }, [measuring, active, company.id])
 
-  const canCollapse = !isDesktop && fit < skills.length
+  const canCollapse = measuring && fit < skills.length
   const shown = canCollapse && !expanded ? skills.slice(0, fit) : skills
 
+  // How the pills enter: slide from the side of the new tab (+1 right, -1 left),
+  // or fade (0) when a new company is picked, since a dropdown has no direction
+  const [dir, setDir] = useState<-1 | 0 | 1>(0)
+  const enter =
+    dir === 1 ? 'motion-safe:animate-slide-from-right'
+    : dir === -1 ? 'motion-safe:animate-slide-from-left'
+    : 'motion-safe:animate-fade-in'
+
   const selectCompany = (id: string) => {
+    setDir(0)
     setCompanyId(id)
     setPicked(null)
     setExpanded(false)
   }
 
-  const selectTab = (cat: Category) => {
+  // `step` comes from the arrow keys, so wrapping (last -> first) keeps the key's direction
+  const selectTab = (cat: Category, step?: -1 | 1) => {
+    if (cat === active) return
+    setDir(step ?? (tabs.indexOf(cat) > tabs.indexOf(active) ? 1 : -1))
     setPicked(cat)
     setExpanded(false)
   }
@@ -160,7 +195,7 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
     if (!step) return
     e.preventDefault()
     const next = tabs[(i + step + tabs.length) % tabs.length]
-    selectTab(next)
+    selectTab(next, step)
     document.getElementById(`skills-tab-${next}`)?.focus()
   }
 
@@ -169,18 +204,20 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
     <div className="mx-auto flex h-dvh w-full max-w-xl flex-col px-6 pb-5 pr-10 pt-14 text-left sm:pr-6 max-md:[@media(min-height:700px)]:pb-8 max-md:[@media(min-height:780px)]:pb-14 max-md:[@media(min-height:860px)]:pb-20 md:max-w-none md:px-16 md:pb-10 md:pt-24 lg:px-24 short-desktop:pb-6 short-desktop:pt-20 shorter-desktop:pb-3 shorter-desktop:pt-[4.5rem]">
       <div className="shrink-0">
         <h2 id="work-title" className="text-3xl font-extrabold tracking-tight sm:text-6xl md:text-7xl short-desktop:text-5xl shorter-desktop:text-4xl">What I Bring</h2>
-        <p className="mt-2 hidden opacity-70 md:block md:text-lg">How I build, and what I build with.</p>
+        <p className="mt-2 hidden opacity-70 md:block md:text-lg shorter-desktop:hidden">How I build, and what I build with.</p>
       </div>
 
       {/* Mobile: one column, "How I work" pinned to the bottom.
-          Desktop: Stack | Company on one row, pills | How I work aligned below. */}
-      <div className="mt-3 flex min-h-0 flex-1 flex-col md:mt-10 md:grid md:flex-none md:grid-cols-[minmax(0,1fr)_min(45%,35rem)] md:gap-x-8">
-        <Field className="shrink-0 md:col-start-2 md:row-start-1">
+          Desktop: Company first (top left); below it Tech Stack + pills (left) and How I work (right). */}
+      {/* Short desktops: the grid fills the rest of the screen and its last row (pills) takes
+          what's left, so the pill measurement knows how much room there is. */}
+      <div className="mt-3 flex min-h-0 flex-1 flex-col md:mt-10 md:grid md:flex-none md:grid-cols-[minmax(0,1fr)_min(45%,35rem)] md:grid-rows-[auto_auto_1fr] md:gap-x-8 shorter-desktop:mt-4 shorter-desktop:flex-1 shorter-desktop:grid-rows-[auto_auto_minmax(0,1fr)]">
+        <Field className="shrink-0 md:col-start-1 md:row-start-1">
           {/* Visually hidden on very short phones (e.g. iPhone SE in Safari, ~550px tall, 667px in DevTools); still read by screen readers */}
           <Label className="text-xs font-medium uppercase tracking-wide opacity-60 max-md:[@media(max-height:680px)]:sr-only">Company</Label>
           <Listbox value={company.id} onChange={selectCompany}>
             <div className="relative mt-1 max-md:[@media(max-height:680px)]:mt-0">
-              <ListboxButton className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-current/20 px-4 py-2.5 text-left md:py-3">
+              <ListboxButton className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-current/20 px-4 py-2.5 text-left md:py-3 shorter-desktop:py-2">
                 <span className="min-w-0">
                   <span className="block font-medium">{company.title}</span>
                   <span className="block text-sm opacity-60">
@@ -210,7 +247,7 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
           </Listbox>
         </Field>
 
-        <div className="mt-4 flex shrink-0 flex-col md:col-start-1 md:row-start-1 md:mt-0">
+        <div className="mt-4 flex shrink-0 flex-col md:col-start-1 md:row-start-2 md:mt-6 shorter-desktop:mt-3">
           {/* Same rule as the Company label: hidden on very short phones (e.g. iPhone SE) */}
           <span className="text-xs font-medium uppercase tracking-wide opacity-60 max-md:[@media(max-height:680px)]:hidden">Tech Stack</span>
           <div
@@ -219,7 +256,7 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
             // Short phones: one row that scrolls sideways (data-scrollable lets the swipe through
             // instead of changing panels). Taller screens: tabs wrap.
             data-scrollable={isShortPhone ? '' : undefined}
-            className={`mt-1 flex gap-2 max-md:[@media(max-height:680px)]:mt-0 md:flex-1 md:content-center ${
+            className={`mt-1 flex gap-2 max-md:[@media(max-height:680px)]:mt-0 md:content-start ${
               isShortPhone
                 ? 'overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none]'
                 : 'flex-wrap'
@@ -238,7 +275,7 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
                   tabIndex={on ? 0 : -1}
                   onClick={() => selectTab(cat)}
                   onKeyDown={(e) => onTabKeyDown(e, i)}
-                  className={`flex min-h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 md:min-h-11 md:px-[18px] md:text-[15px] ${
+                  className={`flex min-h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-sm border px-3.5 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 md:min-h-11 md:px-[18px] md:text-[15px] shorter-desktop:min-h-9 shorter-desktop:px-3.5 shorter-desktop:text-sm ${
                     on ? `${TAB_ACTIVE[cat]} text-white` : 'border-current/20'
                   }`}
                 >
@@ -258,15 +295,20 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
           role="tabpanel"
           aria-labelledby={`skills-tab-${active}`}
           ref={panelRef}
-          className={`relative mt-2.5 rounded-xl border border-current/15 bg-white/50 p-4 md:col-start-1 md:row-start-2 md:mt-4 md:flex-none md:overflow-visible md:p-6 ${
-            expanded ? 'shrink-0' : 'min-h-0 flex-1 overflow-hidden'
+          // No box: pills sit directly under the tabs. Short desktops: the pill area fills the
+          // last grid row; when expanded it scrolls inside that row (data-scrollable).
+          data-scrollable={isShorterDesktop && expanded ? '' : undefined}
+          className={`relative mt-2.5 md:col-start-1 md:row-start-3 md:mt-4 md:flex-none md:overflow-visible md:overflow-x-clip shorter-desktop:mt-2 shorter-desktop:min-h-0 ${
+            expanded
+              ? 'shrink-0 shorter-desktop:overflow-y-auto shorter-desktop:overscroll-contain'
+              : 'min-h-0 flex-1 overflow-hidden shorter-desktop:overflow-hidden'
           }`}
         >
-          {/* Invisible full list, measured to decide how many pills fit (phones only) */}
+          {/* Invisible full list, measured to decide how many pills fit (phones + short desktops) */}
           <ul
             ref={measureRef}
             aria-hidden="true"
-            className="pointer-events-none invisible absolute inset-x-4 top-4 flex flex-wrap gap-1.5 md:hidden"
+            className="pointer-events-none invisible absolute inset-x-0 top-0 flex flex-wrap gap-1.5 md:hidden md:gap-2 shorter-desktop:flex"
           >
             {skills.map((s) => (
               <li key={s} className={`${PILL} ${isHi(s) ? PILL_HI : PILL_LO}`}>
@@ -275,7 +317,14 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
             ))}
           </ul>
 
-          <ul className="flex flex-wrap gap-1.5 md:gap-2">
+          {/* Invisible "+N more", measured so the fit check knows the real button size */}
+          <span ref={moreRef} aria-hidden="true" className={`pointer-events-none invisible absolute ${MORE_BTN}`}>
+            +99 more
+          </span>
+
+          {/* Re-keyed per company + tab so the slide/fade replays; "+N more" keeps the key,
+              so expanding never replays it. The measuring copy above never animates. */}
+          <ul key={`${company.id}-${active}`} className={`flex flex-wrap gap-1.5 md:gap-2 ${enter}`}>
             {shown.map((s) => (
               <li key={s} className={`${PILL} ${isHi(s) ? PILL_HI : PILL_LO}`}>
                 {s}
@@ -287,7 +336,7 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
                   type="button"
                   aria-expanded={expanded}
                   onClick={() => setExpanded((v) => !v)}
-                  className="cursor-pointer rounded-full border border-dashed border-teal-700/60 px-3 py-1.5 text-sm font-medium text-teal-700"
+                  className={`cursor-pointer ${MORE_BTN}`}
                 >
                   {expanded ? 'Show less' : `+${skills.length - fit} more`}
                 </button>
@@ -298,8 +347,10 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
 
         {company.howIWork.length > 0 && (
           <section
+            // Re-keyed per company: fades in together with the pills on a company switch
+            key={company.id}
             aria-labelledby="how-i-work-title"
-            className="mt-auto shrink-0 pt-4 md:col-start-2 md:row-start-2 md:mt-4 md:rounded-xl md:border md:border-current/15 md:bg-white/50 md:pt-0"
+            className="motion-safe:animate-fade-in mt-auto shrink-0 pt-4 md:col-start-2 md:row-start-2 md:row-span-2 md:mt-6 md:self-start shorter-desktop:mt-3 md:rounded-xl md:border md:border-current/15 md:bg-white/50 md:pt-0"
           >
             <h3
               id="how-i-work-title"

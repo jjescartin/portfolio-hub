@@ -6,29 +6,53 @@ The "What I Bring" panel: shows the owner's work history one company at a time, 
 ## Requirements
 
 ### Requirement: Company selector
-The panel SHALL let the visitor pick a company from a dropdown listing every company (title, company name, period), newest first. The first company shown SHALL be the one set by the current role.
+The panel SHALL let the visitor pick a company from a dropdown listing every company (title, company name, period), newest first. The first company shown SHALL be the one set by the current role. When the company changes, its pills and "How I work" list SHALL fade in together, with no fade when reduced motion is preferred.
 
 #### Scenario: Switching company
 - **WHEN** the visitor picks a different company
 - **THEN** its tabs, skills and "How I work" list are shown, and the tab selection resets to that company's first tab
 
+#### Scenario: Fade on a phone
+- **WHEN** the visitor picks a different company at 414×719
+- **THEN** the new pills and "How I work" fade in together, without sliding
+
+#### Scenario: Reduced motion
+- **WHEN** reduced motion is preferred and the visitor picks a different company
+- **THEN** the new content appears without a fade
+
 ### Requirement: Skill category tabs
-The panel SHALL group the selected company's skills into category tabs (Backend, Frontend, Mobile, AI-Native, Security, Testing, Tools), each with its own color. Categories with no skills for that company SHALL be hidden. Tab order SHALL follow the role's order on the role's own company, and the company's own order elsewhere.
+The panel SHALL group the selected company's skills into category tabs (Backend, Frontend, Mobile, AI-Native, Security, Testing, Tools), each with its own color. Categories with no skills for that company SHALL be hidden. Tab order SHALL follow the role's order on the role's own company, and the company's own order elsewhere. When the visitor switches tabs, the new pills SHALL slide in from the direction of the new tab, with no slide when reduced motion is preferred.
 
 #### Scenario: Keyboard
 - **WHEN** a tab has focus and the visitor presses ArrowRight or ArrowLeft
 - **THEN** the next or previous tab is selected and focused, and ArrowUp/ArrowDown still change panels
 
+#### Scenario: Slide direction on a phone
+- **WHEN** at 414×719 the visitor moves from a tab to one further right
+- **THEN** the new pills slide in from the right, and moving to a tab further left slides them in from the left
+
+#### Scenario: Pill count unaffected on a phone
+- **WHEN** at 375×667 the visitor switches tabs
+- **THEN** the number of pills shown before "+N more" is the same as without the animation
+
 ### Requirement: Skill pills
-The active tab SHALL show its skills as pills, with the role's highlighted skills listed first in a dark, emphasized style.
+The active tab SHALL show its skills as pills, with the role's highlighted skills listed first in a dark, emphasized style. The pills SHALL sit directly under the tabs, without a bordered box or background.
 
 #### Scenario: Pills that don't fit on a phone
 - **WHEN** on a phone the active tab has more pills than fit in the available height
 - **THEN** only the pills that fit are shown, followed by a "+N more" button, which expands the list and then reads "Show less"
 
 #### Scenario: Desktop
-- **WHEN** the viewport is 768px or wider
+- **WHEN** the viewport is 768px or wider and taller than 700px
 - **THEN** all pills are shown
+
+#### Scenario: Short desktop
+- **WHEN** the viewport is 768px or wider, 700px tall or shorter, and the active tab's pills don't fit
+- **THEN** only the pills that fit are shown, followed by "+N more", the same as on a phone
+
+#### Scenario: No box on a phone
+- **WHEN** the panel is viewed at 414×719
+- **THEN** the pills have no surrounding border or background
 
 ### Requirement: How I work
 When the selected company has practices, the panel SHALL list them with an icon, title and one-line detail. AI-native practices SHALL use the teal accent; others use sky blue.
@@ -46,4 +70,8 @@ The whole panel SHALL fit within the viewport height without page scrolling. On 
 
 #### Scenario: Desktop layout
 - **WHEN** the viewport is 768px or wider
-- **THEN** the tabs and company selector share the first row, and the pills and "How I work" share the second row
+- **THEN** the company selector is first, at the top left; below it, the tabs and pills are on the left and "How I work" is on the right
+
+#### Scenario: Short desktop fit
+- **WHEN** the panel is viewed at 1366×768, 1440×626 or 1024×626, for any company and tab
+- **THEN** the company selector, tabs, pills (or pills plus "+N more") and "How I work" all fit without scrolling
