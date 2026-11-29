@@ -3,37 +3,12 @@ import { Field, Label, Listbox, ListboxButton, ListboxOption, ListboxOptions } f
 import { CATEGORIES, COMPANIES, type Category, type Practice, type PracticeIcon } from '../data/experience'
 import { ROLE_PROFILES } from '../data/roles'
 import { useRoleKey } from '../hooks/useRoles'
-
-const LABELS: Record<Category, string> = {
-  backend: 'Backend',
-  frontend: 'Frontend',
-  mobile: 'Mobile',
-  ai: 'AI-Native',
-  security: 'Security',
-  testing: 'Testing',
-  tools: 'Tools',
-}
-
-// Full class names, so Tailwind can see them. Active fills pass 4.5:1 with white text.
-const TAB_ACTIVE: Record<Category, string> = {
-  backend: 'border-violet-600 bg-violet-600',
-  frontend: 'border-rose-600 bg-rose-600',
-  mobile: 'border-cyan-700 bg-cyan-700',
-  ai: 'border-teal-700 bg-teal-700',
-  security: 'border-lime-700 bg-lime-700',
-  testing: 'border-indigo-600 bg-indigo-600',
-  tools: 'border-amber-700 bg-amber-700',
-}
-
-const DOT: Record<Category, string> = {
-  backend: 'bg-violet-500',
-  frontend: 'bg-rose-500',
-  mobile: 'bg-cyan-600',
-  ai: 'bg-teal-600',
-  security: 'bg-lime-600',
-  testing: 'bg-indigo-500',
-  tools: 'bg-amber-600',
-}
+import TechPill from './TechPill'
+import {
+  CATEGORY_DOT as DOT,
+  CATEGORY_LABEL as LABELS,
+  CATEGORY_TAB_ACTIVE as TAB_ACTIVE,
+} from '../data/categories'
 
 // 24x24 stroke icons (one path each)
 const PATHS: Record<PracticeIcon, string> = {
@@ -56,10 +31,6 @@ const PATHS: Record<PracticeIcon, string> = {
   bug: 'M9 7.13v-1a3 3 0 1 1 6 0v1 M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6z M12 20v-9 M6 13H2 M22 13h-4',
 }
 
-// Pill styles, shared by the visible list and the hidden measuring copy
-const PILL = 'rounded-full border px-3 py-1.5 text-sm md:px-4 md:py-2 md:text-[15px] shorter-desktop:px-3 shorter-desktop:py-1 shorter-desktop:text-sm'
-const PILL_HI = 'border-gray-950 bg-gray-950 font-medium text-white'
-const PILL_LO = 'border-current/25'
 // "+N more" / "Show less" button, shared with its invisible measuring copy
 const MORE_BTN = 'rounded-full border border-dashed border-teal-700/60 px-3 py-1.5 text-sm font-medium text-teal-700 shorter-desktop:py-1'
 
@@ -295,10 +266,11 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
           role="tabpanel"
           aria-labelledby={`skills-tab-${active}`}
           ref={panelRef}
-          // No box: pills sit directly under the tabs. Short desktops: the pill area fills the
+          // No box: pills sit directly under the tabs. p-2 (offset by -m-2) leaves room for the
+          // role glow, since this area clips for "+N more". Short desktops: the pill area fills the
           // last grid row; when expanded it scrolls inside that row (data-scrollable).
           data-scrollable={isShorterDesktop && expanded ? '' : undefined}
-          className={`relative mt-2.5 md:col-start-1 md:row-start-3 md:mt-4 md:flex-none md:overflow-visible md:overflow-x-clip shorter-desktop:mt-2 shorter-desktop:min-h-0 ${
+          className={`relative -mx-2 -mb-2 mt-0.5 p-2 md:col-start-1 md:row-start-3 md:mt-2 md:flex-none md:overflow-visible md:overflow-x-clip shorter-desktop:mt-0 shorter-desktop:min-h-0 ${
             expanded
               ? 'shrink-0 shorter-desktop:overflow-y-auto shorter-desktop:overscroll-contain'
               : 'min-h-0 flex-1 overflow-hidden shorter-desktop:overflow-hidden'
@@ -308,12 +280,10 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
           <ul
             ref={measureRef}
             aria-hidden="true"
-            className="pointer-events-none invisible absolute inset-x-0 top-0 flex flex-wrap gap-1.5 md:hidden md:gap-2 shorter-desktop:flex"
+            className="pointer-events-none invisible absolute inset-x-2 top-2 flex flex-wrap gap-1.5 md:hidden md:gap-2 shorter-desktop:flex"
           >
             {skills.map((s) => (
-              <li key={s} className={`${PILL} ${isHi(s) ? PILL_HI : PILL_LO}`}>
-                {s}
-              </li>
+              <TechPill key={s} name={s} highlight={isHi(s)} category={active} />
             ))}
           </ul>
 
@@ -326,9 +296,7 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
               so expanding never replays it. The measuring copy above never animates. */}
           <ul key={`${company.id}-${active}`} className={`flex flex-wrap gap-1.5 md:gap-2 ${enter}`}>
             {shown.map((s) => (
-              <li key={s} className={`${PILL} ${isHi(s) ? PILL_HI : PILL_LO}`}>
-                {s}
-              </li>
+              <TechPill key={s} name={s} highlight={isHi(s)} category={active} />
             ))}
             {canCollapse && (
               <li>

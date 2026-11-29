@@ -6,6 +6,7 @@ import {
   type CompanyProject,
   type PersonalProject,
 } from "../data/projects";
+import TechPill from "./TechPill";
 
 type TabKey = "personal" | "company";
 
@@ -68,12 +69,7 @@ const StackPills = ({ stack, scroll = false }: { stack: string[]; scroll?: boole
     }`}
   >
     {stack.map((tech) => (
-      <li
-        key={tech}
-        className="shrink-0 whitespace-nowrap rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1 text-xs text-neutral-300 md:text-sm shorter-desktop:py-0.5 shorter-desktop:text-xs"
-      >
-        {tech}
-      </li>
+      <TechPill key={tech} name={tech} size="sm" />
     ))}
   </ul>
 );

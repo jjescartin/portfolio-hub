@@ -36,7 +36,7 @@ The panel SHALL group the selected company's skills into category tabs (Backend,
 - **THEN** the number of pills shown before "+N more" is the same as without the animation
 
 ### Requirement: Skill pills
-The active tab SHALL show its skills as pills, with the role's highlighted skills listed first in a dark, emphasized style. The pills SHALL sit directly under the tabs, without a bordered box or background.
+The active tab SHALL show its skills as pills, with the role's highlighted skills listed first and marked by a soft glow and border in the pill's own color plus semibold text. The pills SHALL sit directly under the tabs, without a bordered box or background.
 
 #### Scenario: Pills that don't fit on a phone
 - **WHEN** on a phone the active tab has more pills than fit in the available height
@@ -53,6 +53,10 @@ The active tab SHALL show its skills as pills, with the role's highlighted skill
 #### Scenario: No box on a phone
 - **WHEN** the panel is viewed at 414×719
 - **THEN** the pills have no surrounding border or background
+
+#### Scenario: Role highlight on a phone
+- **WHEN** the page is opened with `?role=backend` at 414×719
+- **THEN** the highlighted skills come first, on the same light base as the others, each with a glow and border in its own color and semibold text, and the glow is not cut off at the edges of the pill area
 
 ### Requirement: How I work
 When the selected company has practices, the panel SHALL list them with an icon, title and one-line detail. AI-native practices SHALL use the teal accent; others use sky blue.
