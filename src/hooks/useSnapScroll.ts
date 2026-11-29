@@ -9,10 +9,14 @@ const SWIPE_THRESHOLD = 50
 const prefersReducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// Anything inside [data-scrollable] (a modal, a long list) scrolls normally
-// instead of triggering a panel change.
+// Anything inside [data-scrollable] (a long list) scrolls normally instead of
+// triggering a panel change. Open modals ([role="dialog"]) are ignored the same way.
 const inScrollableArea = (target: EventTarget | null) =>
-  target instanceof Element && target.closest('[data-scrollable]') !== null
+  target instanceof Element && target.closest('[data-scrollable], [role="dialog"]') !== null
+
+// While a modal is open, keys belong to it (Tab, Esc), never to panel navigation.
+const inDialog = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('[role="dialog"]') !== null
 
 // Don't hijack Space / arrows while the visitor is typing in the contact form.
 const isTypingTarget = (target: EventTarget | null) =>
@@ -59,8 +63,10 @@ export function useSnapScroll(ids: readonly string[]) {
     }
 
     let touchStartY: number | null = null
+    let touchStartX = 0
     const onTouchStart = (e: TouchEvent) => {
       touchStartY = inScrollableArea(e.target) ? null : e.touches[0].clientY
+      touchStartX = e.touches[0].clientX
     }
     const onTouchMove = (e: TouchEvent) => {
       if (!inScrollableArea(e.target)) e.preventDefault()
@@ -68,12 +74,15 @@ export function useSnapScroll(ids: readonly string[]) {
     const onTouchEnd = (e: TouchEvent) => {
       if (touchStartY === null) return
       const dy = touchStartY - e.changedTouches[0].clientY
-      if (Math.abs(dy) > SWIPE_THRESHOLD) goTo(currentRef.current + (dy > 0 ? 1 : -1))
+      const dx = touchStartX - e.changedTouches[0].clientX
+      // Mostly-horizontal swipes belong to carousels (e.g. Projects), not panel changes
+      if (Math.abs(dy) > SWIPE_THRESHOLD && Math.abs(dy) > Math.abs(dx))
+        goTo(currentRef.current + (dy > 0 ? 1 : -1))
       touchStartY = null
     }
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target)) return
+      if (isTypingTarget(e.target) || inDialog(e.target)) return
       const next = ['ArrowDown', 'PageDown', ' ']
       const prev = ['ArrowUp', 'PageUp']
       if (next.includes(e.key)) { e.preventDefault(); goTo(currentRef.current + 1) }

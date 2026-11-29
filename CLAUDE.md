@@ -44,6 +44,6 @@ React 19 + TypeScript + Vite + Tailwind CSS v4 (via `@tailwindcss/vite`, configu
 
 Projects are not role-aware. They look the same for every role.
 
-**Content lives in data files.** Experience is in `src/data/experience.ts`, where array order is display order: companies newest first, skills most important first. Companies list skills by `Category` and include "How I work" practices (`aiNative` gets the teal accent). Projects are currently hardcoded in `src/components/Projects.tsx`. Each project uses one composite device-mockup image (phones plus monitor) from `public/`.
+**Content lives in data files.** Experience is in `src/data/experience.ts`, where array order is display order: companies newest first, skills most important first. Companies list skills by `Category` and include "How I work" practices (`aiNative` gets the teal accent). Projects live in `src/data/projects.ts` as two lists. Personal projects each use one composite device-mockup image (phones plus monitor) from `public/`. Company projects have no images or links. They show title, type, company, description, a faded preview of the first responsibilities, and the stack; "View more" opens a Headless UI `Dialog` with the full list (sized to fit, never scrolls). `useSnapScroll` ignores input inside `[role="dialog"]`. When a list is empty its tab is hidden, and with only one non-empty list there is no tab row.
 
 **Design pattern:** a vertical stack on mobile and a Z-pattern layout on desktop (`md:` breakpoint and up).
