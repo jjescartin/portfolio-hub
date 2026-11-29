@@ -77,7 +77,7 @@ export default function ContactPanel() {
       />
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 pt-12 text-center max-md:px-11 md:pt-16">
-        <h2 className="text-4xl font-bold tracking-tight sm:text-6xl md:text-7xl">
+        <h2 className="text-4xl font-bold tracking-tight sm:text-6xl md:text-7xl short-desktop:text-5xl shorter-desktop:text-4xl">
           Let’s <span className="text-teal-400">Connect</span>
         </h2>
 

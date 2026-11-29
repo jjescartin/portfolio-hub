@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Desktop-width but short screens (1366×768 / 1280×720 laptops): panels compact their
+   headings and padding so content fits 100dvh. Use as `short-desktop:…`. */
+@custom-variant short-desktop (@media (min-width: 48rem) and (max-height: 50rem));
+/* Even shorter (≤ 700px tall, e.g. 1440×626 / 1024×626 browser windows): a tighter tier. */
+@custom-variant shorter-desktop (@media (min-width: 48rem) and (max-height: 43.75rem));
+
 /* Carousel: the new project slides in from the side it came from */
 @theme {
   --animate-slide-from-right: slide-from-right 350ms ease-out;

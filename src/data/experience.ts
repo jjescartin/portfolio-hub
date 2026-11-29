@@ -47,7 +47,7 @@ export const COMPANIES: Company[] = [
       tools: ["CircleCI", "Sentry", "Docker", "WSL2", "pnpm", "Husky", "ClickUp"],
     },
     howIWork: [
-      { title: "Spec-driven development", detail: "OpenSpec + Claude Code, spec before code", icon: "spec", aiNative: true },
+      { title: "Spec-driven development", detail: "OpenSpec + Claude Code, propose → apply → review", icon: "spec", aiNative: true },
       { title: "Test-driven development", detail: "Tests guide planning and validation", icon: "check", aiNative: true },
       { title: "Security by default", detail: "Supabase Auth, JWT, RLS, rate limiting", icon: "shield" },
     ],

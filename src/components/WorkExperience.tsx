@@ -166,9 +166,9 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
 
   return (
     // Phones: bottom padding grows with screen height, so "How I work" sits higher on taller phones
-    <div className="mx-auto flex h-dvh w-full max-w-xl flex-col px-6 pb-5 pr-10 pt-14 text-left sm:pr-6 max-md:[@media(min-height:700px)]:pb-8 max-md:[@media(min-height:780px)]:pb-14 max-md:[@media(min-height:860px)]:pb-20 md:max-w-none md:px-16 md:pb-10 md:pt-24 lg:px-24">
+    <div className="mx-auto flex h-dvh w-full max-w-xl flex-col px-6 pb-5 pr-10 pt-14 text-left sm:pr-6 max-md:[@media(min-height:700px)]:pb-8 max-md:[@media(min-height:780px)]:pb-14 max-md:[@media(min-height:860px)]:pb-20 md:max-w-none md:px-16 md:pb-10 md:pt-24 lg:px-24 short-desktop:pb-6 short-desktop:pt-20 shorter-desktop:pb-3 shorter-desktop:pt-[4.5rem]">
       <div className="shrink-0">
-        <h2 id="work-title" className="text-3xl font-extrabold tracking-tight sm:text-6xl md:text-7xl">What I Bring</h2>
+        <h2 id="work-title" className="text-3xl font-extrabold tracking-tight sm:text-6xl md:text-7xl short-desktop:text-5xl shorter-desktop:text-4xl">What I Bring</h2>
         <p className="mt-2 hidden opacity-70 md:block md:text-lg">How I build, and what I build with.</p>
       </div>
 
@@ -316,7 +316,18 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
                   <PracticeGlyph icon={p.icon} aiNative={p.aiNative} />
                   <span className="min-w-0">
                     <span className="block text-[15px] font-semibold md:text-base">{p.title}</span>
-                    <span className="block text-[13px] opacity-70 md:text-sm">{p.detail}</span>
+                    <span className="block text-[13px] opacity-70 md:text-sm">
+                      {p.detail.includes('→') ? (
+                        <>
+                          {/* Arrows show a sequence visually; screen readers get commas
+                              instead of "right arrow" between each step */}
+                          <span aria-hidden>{p.detail}</span>
+                          <span className="sr-only">{p.detail.replaceAll(' → ', ', ')}</span>
+                        </>
+                      ) : (
+                        p.detail
+                      )}
+                    </span>
                   </span>
                 </li>
               ))}

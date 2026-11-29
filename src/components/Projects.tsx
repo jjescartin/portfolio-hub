@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import { CloseButton, Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/react";
 import {
   COMPANY_PROJECTS,
@@ -15,8 +15,12 @@ const TABS = [
   { key: "company" as const, label: "Company Projects", count: COMPANY_PROJECTS.length },
 ].filter((t) => t.count > 0);
 
-// Responsibilities shown in the panel before "View more" (one fewer on short phones)
-const PREVIEW_COUNT = 4;
+// Small uppercase label above each desktop column (matches the modal's "Responsibilities")
+const SECTION_LABEL =
+  "text-xs font-semibold uppercase tracking-wide text-teal-700 md:text-sm md:text-teal-800";
+
+const PAGER_BUTTON =
+  "flex size-10 cursor-pointer items-center justify-center rounded-full outline-none hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 md:size-11 md:border md:border-gray-300 md:text-gray-700 md:transition-colors md:hover:border-teal-700 md:hover:bg-teal-50 md:hover:text-teal-700 shorter-desktop:size-9";
 
 // Same distance useSnapScroll uses for vertical panel swipes
 const SWIPE_THRESHOLD = 50;
@@ -66,7 +70,7 @@ const StackPills = ({ stack, scroll = false }: { stack: string[]; scroll?: boole
     {stack.map((tech) => (
       <li
         key={tech}
-        className="shrink-0 whitespace-nowrap rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1 text-xs text-neutral-300 md:text-sm"
+        className="shrink-0 whitespace-nowrap rounded-full border border-neutral-800 bg-neutral-900 px-3 py-1 text-xs text-neutral-300 md:text-sm shorter-desktop:py-0.5 shorter-desktop:text-xs"
       >
         {tech}
       </li>
@@ -170,18 +174,12 @@ const CloseIcon = () => (
   </svg>
 );
 
-type ResponsibilityListProps = { items: string[]; preview?: boolean; className?: string };
+type ResponsibilityListProps = { items: string[]; className?: string };
 
-const ResponsibilityList = ({ items, preview = false, className = "" }: ResponsibilityListProps) => (
+const ResponsibilityList = ({ items, className = "" }: ResponsibilityListProps) => (
   <ul className={`flex flex-col text-sm text-gray-800 md:text-base ${className}`}>
-    {items.map((item, i) => (
-      <li
-        key={item}
-        // Short phones preview one item fewer so the panel still fits
-        className={`flex gap-2 ${
-          preview && i === PREVIEW_COUNT - 1 ? "max-md:[@media(max-height:680px)]:hidden" : ""
-        }`}
-      >
+    {items.map((item) => (
+      <li key={item} className="flex gap-2">
         <BulletIcon />
         {item}
       </li>
@@ -189,42 +187,81 @@ const ResponsibilityList = ({ items, preview = false, className = "" }: Responsi
   </ul>
 );
 
+// True when the element's content is taller than the element (re-checked on resize).
+function useIsClipped<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [clipped, setClipped] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setClipped(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, clipped] as const;
+}
+
 function CompanyProjectView({ project }: { project: CompanyProject }) {
   const [open, setOpen] = useState(false);
-  const hasMore = project.responsibilities.length > PREVIEW_COUNT;
-  const preview = project.responsibilities.slice(0, PREVIEW_COUNT);
+  // Phones: the preview fills the free space; "View more" only when the list doesn't fit
+  const [previewRef, hasMore] = useIsClipped<HTMLDivElement>();
+  const idBase = useId();
 
   return (
-    <div className="mt-[clamp(0.5rem,3dvh,2rem)] flex flex-1 flex-col gap-3 md:my-auto md:grid md:flex-none md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:content-center md:gap-x-12 md:gap-y-6 lg:gap-x-16">
-      {/* Title, type + company, description: top on mobile, left column on desktop */}
-      <div className="flex flex-col gap-2 md:col-start-1 md:row-start-1 md:self-end md:gap-4">
+    <div className="mt-[clamp(0.5rem,3dvh,2rem)] flex min-h-0 flex-1 flex-col gap-3 md:mt-0 md:flex-none md:gap-4 short-desktop:gap-3 shorter-desktop:gap-2">
+      {/* Title, then type + company as its subtitle (same spot as a personal project's
+          subtitle). Mobile: type and company at opposite ends of the row.
+          Desktop: "type · company" together under the title. */}
+      <div className="flex flex-col gap-2 md:gap-2">
         <div>
-          <h3 className="text-2xl font-bold leading-tight tracking-tight text-neutral-900 md:text-5xl">
+          <h3 className="text-2xl font-bold leading-tight tracking-tight text-neutral-900 md:text-3xl short-desktop:text-2xl shorter-desktop:text-xl">
             {project.title}
           </h3>
-          <p className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs md:mt-2 md:text-base">
-            <span className="font-semibold text-teal-700">{project.type}</span>
-            <span className="text-gray-500">{project.company}</span>
+          <p className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs md:justify-start md:gap-x-0 md:text-base">
+            <span className="font-semibold text-teal-700 md:text-teal-800">{project.type}</span>
+            <span aria-hidden className="hidden px-2 text-gray-400 md:inline">·</span>
+            <span className="text-gray-500 md:text-gray-600">{project.company}</span>
           </p>
         </div>
-        <p className="text-sm leading-relaxed text-gray-700 md:max-w-md md:text-base">
+        <p className="text-sm leading-relaxed text-gray-700 md:text-base lg:text-lg short-desktop:text-base shorter-desktop:text-sm">
           {project.description}
         </p>
       </div>
 
-      {/* Responsibilities preview: the whole area opens the modal; the button is the
-          keyboard/screen-reader entry point. Right column on desktop. */}
+      {/* DESKTOP: tech stack (full width, wraps), then the full responsibilities list
+          (no "View more") in two columns, so long lists fit 768px-tall laptops */}
+      <section aria-labelledby={`${idBase}-stack`} className="hidden md:flex md:flex-col md:gap-2">
+        <h4 id={`${idBase}-stack`} className={SECTION_LABEL}>Tech stack</h4>
+        <StackPills stack={project.stack} />
+      </section>
+      <section aria-labelledby={`${idBase}-resp`} className="hidden md:flex md:flex-col md:gap-2">
+        <h4 id={`${idBase}-resp`} className={SECTION_LABEL}>Responsibilities</h4>
+        {/* CSS columns fill top-to-bottom, so reading order stays most-important-first */}
+        <ResponsibilityList
+          items={project.responsibilities}
+          // md:block overrides the list's own flex (CSS columns need a block container)
+          className="md:block md:columns-2 md:gap-x-12 lg:gap-x-16 shorter-desktop:gap-x-8 [&>li]:mb-1.5 [&>li]:break-inside-avoid short-desktop:text-sm short-desktop:[&>li]:mb-1 shorter-desktop:[&>li]:mb-0.5"
+        />
+      </section>
+
+      {/* MOBILE: responsibilities preview. It stretches to fill the space above the stack
+          footer and clips the full list there, so taller phones preview more. When clipped,
+          the bottom fades and "View more" appears. The whole area opens the modal; the
+          button is the keyboard/screen-reader entry point. */}
       <div
-        className={`md:col-start-2 md:row-span-2 md:row-start-1 md:self-center ${hasMore ? "cursor-pointer" : ""}`}
+        className={`flex min-h-0 flex-1 flex-col md:hidden ${hasMore ? "cursor-pointer" : ""}`}
         onClick={hasMore ? () => setOpen(true) : undefined}
       >
-        <ResponsibilityList
-          items={preview}
-          preview
-          className={`gap-1.5 md:gap-2.5 ${
-            hasMore ? "[mask-image:linear-gradient(to_bottom,black_45%,transparent)]" : ""
+        <div
+          ref={previewRef}
+          className={`min-h-[3.5rem] flex-1 overflow-hidden ${
+            hasMore ? "[mask-image:linear-gradient(to_bottom,black_calc(100%-3.5rem),transparent)]" : ""
           }`}
-        />
+        >
+          <ResponsibilityList items={project.responsibilities} className="gap-1.5" />
+        </div>
         {hasMore && (
           <button
             type="button"
@@ -232,7 +269,7 @@ function CompanyProjectView({ project }: { project: CompanyProject }) {
               e.stopPropagation();
               setOpen(true);
             }}
-            className="mt-1 flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-teal-700 outline-none hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 md:text-base"
+            className="mt-1 flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 text-sm font-semibold text-teal-700 outline-none hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 md:text-base"
           >
             View more
             <ChevronDownIcon />
@@ -240,9 +277,8 @@ function CompanyProjectView({ project }: { project: CompanyProject }) {
         )}
       </div>
 
-      {/* Stack: footer of the project on mobile, under the text on desktop.
-          min-w-0 lets the row scroll inside the grid column instead of widening it. */}
-      <div className="mt-auto min-w-0 border-t border-gray-200 pt-3 md:col-start-1 md:row-start-2 md:mt-0 md:self-start md:border-0 md:pt-0">
+      {/* MOBILE: stack as a footer, one sideways-scrolling row (desktop wraps it above) */}
+      <div className="mt-auto min-w-0 md:hidden">
         <StackPills stack={project.stack} scroll />
       </div>
 
@@ -341,49 +377,50 @@ export default function ProjectsPanel() {
   const personal = tab === "personal" ? PERSONAL_PROJECTS[index] : undefined;
   const company = tab === "company" ? COMPANY_PROJECTS[index] : undefined;
 
-  // Shared by the header (mobile) and the bottom-left footer (desktop)
+  // Pager contents, rendered in the bottom pager row
   const pagerControls = (
     <>
       <span className="text-sm tabular-nums">
         {String(index + 1).padStart(2, "0")} /{" "}
         {String(count).padStart(2, "0")}
       </span>
+      {/* Phones: compact arrows (swipe also works). Desktop: no swipe, so the buttons are
+          the only way through the carousel and get a full 44px outlined target. */}
       <button
         type="button"
         onClick={prev}
         aria-label="Previous project"
-        className="px-1 hover:text-gray-900 md:px-2 md:text-lg"
+        className={PAGER_BUTTON}
       >
-        ‹
+        {/* SVG chevrons: text glyphs (‹ ›) sit off-center because of font metrics */}
+        <svg {...iconProps} width={18} height={18} strokeWidth={2.25}>
+          <path d="m15 18-6-6 6-6" />
+        </svg>
       </button>
       <button
         type="button"
         onClick={next}
         aria-label="Next project"
-        className="px-1 hover:text-gray-900 md:px-2 md:text-lg"
+        className={PAGER_BUTTON}
       >
-        ›
+        <svg {...iconProps} width={18} height={18} strokeWidth={2.25}>
+          <path d="m9 18 6-6-6-6" />
+        </svg>
       </button>
     </>
   );
 
   return (
-    <div className="flex h-full w-full max-w-md flex-col self-stretch pb-6 pl-6 pr-11 pt-14 text-white md:max-w-none md:pb-10 md:pl-16 md:pr-16 md:pt-24 lg:pl-24 lg:pr-24">
+    <div className="flex h-full w-full max-w-md flex-col self-stretch pb-6 pl-6 pr-11 pt-14 text-white md:max-w-none md:pb-10 md:pl-16 md:pr-16 md:pt-24 lg:pl-24 lg:pr-24 short-desktop:pb-5 short-desktop:pt-[4.5rem] shorter-desktop:pb-3">
       {/* HEADER: top-left on desktop (start of the Z) */}
       <header className="flex shrink-0 items-start justify-between gap-4">
         <h2
           id="projects-title"
-          className="pb-3 text-3xl font-extrabold leading-tight tracking-tight text-black md:text-6xl lg:text-7xl"
+          className="pb-3 text-3xl font-extrabold leading-tight tracking-tight text-black md:text-6xl lg:text-7xl short-desktop:pb-2 short-desktop:text-5xl shorter-desktop:pb-1 shorter-desktop:text-4xl"
         >
           What I Build
         </h2>
 
-        {/* Pager: header on mobile only */}
-        {hasMany && (
-          <div className="flex shrink-0 items-center gap-3 pt-1 text-neutral-400 md:hidden">
-            {pagerControls}
-          </div>
-        )}
       </header>
 
       {/* TABS: full-width, centered text headings. Active = teal + bold + teal underline
@@ -407,7 +444,7 @@ export default function ProjectsPanel() {
                 tabIndex={on ? 0 : -1}
                 onClick={() => selectTab(t.key)}
                 onKeyDown={(e) => onTabKeyDown(e, i)}
-                className={`min-h-11 cursor-pointer border-b-2 pb-2 text-center text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 md:text-xl ${
+                className={`min-h-11 cursor-pointer border-b-2 pb-2 text-center text-sm outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500 md:text-xl shorter-desktop:min-h-9 shorter-desktop:pb-1 shorter-desktop:text-base ${
                   on
                     ? "border-teal-700 font-bold text-teal-700"
                     : "border-transparent font-normal text-gray-500 hover:text-gray-700"
@@ -428,12 +465,13 @@ export default function ProjectsPanel() {
         aria-labelledby={showTabs ? `projects-tab-${tab}` : undefined}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
-        className="mt-2 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        // Desktop: the carousel sits on a darker card so it reads as separate from the tabs
+        className="mt-2 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mt-4 md:rounded-3xl md:bg-gray-200 md:px-10 md:py-8 lg:px-12 short-desktop:mt-3 short-desktop:py-5 shorter-desktop:mt-2 shorter-desktop:px-8 shorter-desktop:py-4"
       >
         {/* Re-keyed on every move so the slide-in replays; skipped for reduced motion */}
         <div
           key={`${tab}-${index}`}
-          className={`flex flex-1 flex-col ${
+          className={`flex min-h-0 flex-1 flex-col ${
             dir === 1
               ? "motion-safe:animate-slide-from-right"
               : dir === -1
@@ -442,7 +480,7 @@ export default function ProjectsPanel() {
           }`}
         >
         {personal && (
-          <div className="mb-auto mt-[clamp(0.5rem,4dvh,3rem)] flex flex-col gap-3 md:my-auto md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-12 lg:gap-16">
+          <div className="mb-auto mt-[clamp(0.5rem,4dvh,3rem)] flex flex-col gap-3 md:mt-0 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:items-center md:gap-12 lg:gap-16">
             {/* Image: first on mobile, right column on desktop.
                 Short phones with tabs: smaller frame so the tab row fits. */}
             <div
@@ -465,9 +503,10 @@ export default function ProjectsPanel() {
         </div>
       </div>
 
-      {/* Pager: footer-style, bottom-left on desktop only */}
+      {/* Pager: centered at the bottom on phones, bottom-right on desktop. Phones: within thumb reach and next to the
+          content it moves, instead of sharing (and wrapping) the heading. */}
       {hasMany && (
-        <div className="mt-4 hidden w-72 shrink-0 items-center gap-3 border-t border-gray-300 pt-4 text-gray-500 md:flex">
+        <div className="mt-1 flex shrink-0 items-center justify-center gap-2 text-gray-500 md:mt-4 md:ml-auto md:justify-end md:w-72 md:gap-3 md:border-t md:border-gray-300 md:pt-4 short-desktop:mt-2 short-desktop:pt-2 shorter-desktop:mt-1 shorter-desktop:pt-1">
           {pagerControls}
         </div>
       )}
