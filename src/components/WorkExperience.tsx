@@ -36,8 +36,6 @@ const MORE_BTN = 'rounded-full border border-dashed border-teal-700/60 px-3 py-1
 
 // Matches Tailwind's `md` breakpoint (the nav bar and the other panels switch here too)
 const DESKTOP_QUERY = '(min-width: 768px)'
-// Short phones (e.g. iPhone SE). Must match the max-md:[@media(max-height:680px)] classes below.
-const SHORT_PHONE_QUERY = '(max-width: 767px) and (max-height: 680px)'
 // Short desktops. Must match the `shorter-desktop` variant in index.css.
 const SHORTER_DESKTOP_QUERY = '(min-width: 768px) and (max-height: 700px)'
 
@@ -76,7 +74,6 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
   const [picked, setPicked] = useState<Category | null>(null)
   const [expanded, setExpanded] = useState(false)
   const isDesktop = useMedia(DESKTOP_QUERY)
-  const isShortPhone = useMedia(SHORT_PHONE_QUERY)
   const isShorterDesktop = useMedia(SHORTER_DESKTOP_QUERY)
   // Phones and short desktops show only the pills that fit, then "+N more"
   const measuring = !isDesktop || isShorterDesktop
@@ -224,11 +221,11 @@ function SkillsContent({ roleKey }: { roleKey: string }) {
           <div
             role="tablist"
             aria-label="Skill categories"
-            // Short phones: one row that scrolls sideways (data-scrollable lets the swipe through
-            // instead of changing panels). Taller screens: tabs wrap.
-            data-scrollable={isShortPhone ? '' : undefined}
+            // Phones: one row that scrolls sideways (data-scrollable lets the swipe through
+            // instead of changing panels). Desktop: tabs wrap.
+            data-scrollable={!isDesktop ? '' : undefined}
             className={`mt-1 flex gap-2 max-md:[@media(max-height:680px)]:mt-0 md:content-start ${
-              isShortPhone
+              !isDesktop
                 ? 'overflow-x-auto overscroll-x-contain [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none]'
                 : 'flex-wrap'
             }`}
