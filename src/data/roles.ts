@@ -75,7 +75,11 @@ export const ROLE_PROFILES: Record<string, RoleProfile> = {
   php: { ...backend, highlight: ["PHP", "MySQL", "RESTful API", "Laravel"] },
   laravel: { ...backend, highlight: ["Laravel", "PHP", "Laravel Query Builder", "Service Layer"] },
   frontend,
-  react: { ...frontend, highlight: ["React", "JavaScript", "TypeScript"] },
+  react: {
+    company: "consultant",
+    categoryOrder: ["frontend", "mobile", "ai", "backend", "testing", "security", "tools"],
+    highlight: ["React", "TypeScript", "Vite", "Tailwind CSS", "React Native", "Claude Code"],
+  },
   ai,
   mobile,
   java,
